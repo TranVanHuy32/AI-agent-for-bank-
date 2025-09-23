@@ -1,0 +1,17 @@
+# Các câu hỏi thường gặp (FAQ) - Ngân hàng ABC
+
+## Câu hỏi: Giờ làm việc của ngân hàng là gì?
+Trả lời: Ngân hàng ABC làm việc từ thứ Hai đến thứ Sáu hàng tuần. Buổi sáng từ 8:00 đến 12:00. Buổi chiều từ 13:00 đến 17:00. Thứ Bảy chỉ làm việc buổi sáng từ 8:00 đến 12:00.
+
+## Câu hỏi: Tôi phải làm gì khi bị mất thẻ ATM?
+Trả lời: Khi phát hiện mất thẻ, bạn cần ngay lập tức thực hiện một trong các cách sau:
+1. Đăng nhập vào ứng dụng ABC Mobile Banking và sử dụng chức năng "Khóa thẻ khẩn cấp".
+2. Gọi điện thoại đến tổng đài 24/7 của chúng tôi theo số 1900 1234 để yêu cầu khóa thẻ.
+Sau khi đã khóa thẻ, bạn vui lòng đến chi nhánh gần nhất để được hỗ trợ làm lại thẻ mới.
+
+## Câu hỏi: SWIFT Code của ngân hàng ABC là gì?
+Trả lời: SWIFT Code của Ngân hàng ABC là ABCVNVVX. Mã này được sử dụng cho các giao dịch chuyển tiền quốc tế đến tài khoản của bạn tại ngân hàng chúng tôi.
+
+## Câu hỏi: Lãi suất tiết kiệm được tính như thế nào?
+Trả lời: Lãi suất tiết kiệm được tính theo công thức:
+Số tiền lãi = Số tiền gửi x Lãi suất (%/năm) / 365 x Số ngày gửi thực tế.

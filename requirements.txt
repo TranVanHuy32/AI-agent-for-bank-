@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+google-generativeai
+langchain-google-genai
+langchain
+pypdf
+faiss-cpu
+langchain-community
+unstructured
+libmagic

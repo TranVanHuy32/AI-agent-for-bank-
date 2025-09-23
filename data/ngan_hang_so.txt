@@ -1,0 +1,20 @@
+# Dịch vụ Ngân hàng số ABC (Mobile & Internet Banking)
+
+## Các tính năng chính
+- Truy vấn thông tin: Kiểm tra số dư, lịch sử giao dịch tài khoản, thẻ tín dụng, khoản vay.
+- Chuyển tiền: Chuyển tiền nhanh 24/7 trong và ngoài hệ thống, chuyển tiền theo lô.
+- Thanh toán hóa đơn: Tự động thanh toán hóa đơn điện, nước, viễn thông, truyền hình cáp.
+- Gửi tiết kiệm trực tuyến: Mở sổ, tất toán sổ tiết kiệm online với lãi suất ưu đãi.
+- Thanh toán bằng mã QR: Dễ dàng thanh toán tại hàng nghìn điểm chấp nhận trên toàn quốc.
+
+## Hướng dẫn bảo mật tài khoản
+- Không bao giờ chia sẻ mật khẩu và mã OTP cho bất kỳ ai, kể cả nhân viên ngân hàng.
+- Không nhấn vào các đường link lạ được gửi qua tin nhắn SMS hoặc email.
+- Chỉ tải ứng dụng ABC Mobile Banking từ Google Play Store hoặc Apple App Store chính thức.
+- Nên kích hoạt tính năng nhận diện sinh trắc học (vân tay, khuôn mặt) để đăng nhập.
+- Thường xuyên thay đổi mật khẩu và bật thông báo biến động số dư.
+
+## Xử lý sự cố thường gặp
+- Quên mật khẩu: Sử dụng chức năng "Quên mật khẩu" ngay trên màn hình đăng nhập của ứng dụng để thiết lập lại.
+- Tài khoản bị khóa: Khi nhập sai mật khẩu quá 5 lần, tài khoản sẽ tự động bị khóa. Vui lòng liên hệ tổng đài 1900 1234 để được hỗ trợ mở khóa.
+- Giao dịch đáng ngờ: Ngay lập tức khóa thẻ trên ứng dụng và liên hệ tổng đài để được trợ giúp.
