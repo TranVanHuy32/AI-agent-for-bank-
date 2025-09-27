@@ -1,32 +1,33 @@
 # app/api/v1/endpoints/chat.py
 from fastapi import APIRouter, Depends
-from app.schemas.chat import ChatRequest, ChatResponse
+from fastapi.responses import StreamingResponse # Quan trọng: Import StreamingResponse
+from app.schemas.chat import ChatRequest
 from app.services.vector_db_service import VectorDBService, get_vector_db_service
-from app.services.gemini_service import GeminiService
+from app.services.agent_service import AgentService
 
 router = APIRouter()
 
-# Hàm dependency để khởi tạo GeminiService
-def get_gemini_service(
+def get_agent_service(
     vector_db: VectorDBService = Depends(get_vector_db_service)
-) -> GeminiService:
-    retriever = vector_db.get_retriever()
-    return GeminiService(retriever=retriever)
+) -> AgentService:
+    return AgentService(retriever=vector_db.get_retriever())
 
-@router.post("/query", response_model=ChatResponse)
+@router.post("/query")
 async def handle_chat_query(
     request: ChatRequest,
-    gemini_service: GeminiService = Depends(get_gemini_service)
-) -> ChatResponse:
-    """
-    Endpoint nhận câu hỏi và lịch sử trò chuyện, trả về câu trả lời từ AI.
-    """
-    # Chuyển đổi history từ Pydantic model sang dạng dict để service xử lý
+    agent_service: AgentService = Depends(get_agent_service)
+):
     history_as_dicts = [message.dict() for message in request.history]
     
-    answer = gemini_service.invoke(
-        question=request.question,
-        history=history_as_dicts
-    )
-    
-    return ChatResponse(answer=answer)
+    # Tạo một generator function để stream câu trả lời
+    async def stream_generator():
+        # Sử dụng phương thức .stream() của chain
+        # Đây là phần code từ bước tối ưu hóa streaming
+        for chunk in agent_service.stream(
+            question=request.question,
+            history=history_as_dicts
+        ):
+            if answer_chunk := chunk.get("answer"):
+                yield answer_chunk # Chỉ trả về phần text của câu trả lời
+
+    return StreamingResponse(stream_generator(), media_type="text/plain")

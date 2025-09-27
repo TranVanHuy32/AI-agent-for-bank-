@@ -9,3 +9,5 @@ faiss-cpu
 langchain-community
 unstructured
 libmagic
+langchain-ollama
+chromadb
