@@ -3,59 +3,87 @@ const chatBox = document.getElementById('chat-box');
 const userInput = document.getElementById('user-input');
 const sendBtn = document.getElementById('send-btn');
 
-// --- CẤU HÌNH QUAN TRỌNG ---
-// Thay thế 'localhost' bằng địa chỉ IP của máy tính đang chạy backend
 const API_URL = 'http://localhost:8000/api/v1/chat/query'; 
 
-// Mảng để lưu trữ lịch sử hội thoại
 let chatHistory = [];
+
+// --- THÊM MỚI: Biến trạng thái và AbortController ---
+let isGenerating = false;
+let abortController = null;
+
+// --- THÊM MỚI: SVG icon cho nút Dừng ---
+const sendIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M3.478 2.405a.75.75 0 0 0-.926.94l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.405Z" /></svg>`;
+const stopIconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M4.5 4.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3h-9Z" /></svg>`;
+
+
+// --- THÊM MỚI: Hàm chuyển đổi trạng thái nút ---
+function toggleButtonState(generating) {
+    isGenerating = generating;
+    if (isGenerating) {
+        sendBtn.innerHTML = stopIconSVG;
+        sendBtn.classList.add('stop');
+        sendBtn.setAttribute('aria-label', 'Dừng');
+    } else {
+        sendBtn.innerHTML = sendIconSVG;
+        sendBtn.classList.remove('stop');
+        sendBtn.setAttribute('aria-label', 'Gửi');
+    }
+}
 
 // Hàm thêm tin nhắn vào giao diện
 function addMessage(text, sender) {
-    const messageElement = document.createElement('div');
-    messageElement.classList.add('message', sender);
-    
+    const messageContainer = document.createElement('div');
+    messageContainer.classList.add('message', sender);
     const pElement = document.createElement('p');
     pElement.innerText = text;
-    messageElement.appendChild(pElement);
-    
-    chatBox.appendChild(messageElement);
-    chatBox.scrollTop = chatBox.scrollHeight; // Tự động cuộn xuống tin nhắn mới nhất
-    return pElement; // Trả về element <p> để cập nhật streaming
+    messageContainer.appendChild(pElement);
+    chatBox.appendChild(messageContainer);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    return { messageContainer, pElement };
 }
 
-// Hàm chính để gửi tin nhắn
+// --- THÊM MỚI: Hàm dừng việc tạo câu trả lời ---
+function stopGeneration() {
+    if (abortController) {
+        abortController.abort();
+        console.log("Yêu cầu đã được hủy.");
+    }
+}
+
+// Hàm chính để gửi tin nhắn (ĐÃ SỬA ĐỔI)
 async function sendMessage() {
     const question = userInput.value.trim();
     if (!question) return;
 
-    // 1. Hiển thị tin nhắn của người dùng và thêm vào lịch sử
+    // --- SỬA ĐỔI: Chuyển nút sang trạng thái "Dừng" ---
+    toggleButtonState(true);
+    
     addMessage(question, 'user');
     chatHistory.push({ role: 'user', content: question });
     userInput.value = '';
 
-    // 2. Tạo một tin nhắn trống của AI để chuẩn bị nhận stream
-    const aiMessageElement = addMessage("...", 'ai');
-    aiMessageElement.innerText = ""; // Xóa dấu "..."
+    const { messageContainer, pElement } = addMessage("...", 'ai');
+    pElement.innerText = "";
     
-    let fullAiResponse = ""; // Biến để lưu trữ toàn bộ câu trả lời của AI
+    let fullAiResponse = "";
+    
+    // --- SỬA ĐỔI: Tạo AbortController mới cho mỗi yêu cầu ---
+    abortController = new AbortController();
 
     try {
-        // 3. Gửi yêu cầu đến backend (bao gồm câu hỏi và lịch sử chat)
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
                 question: question, 
-                history: chatHistory.slice(0, -1) // Gửi toàn bộ lịch sử trừ câu hỏi cuối cùng
-            })
+                history: chatHistory.slice(0, -1)
+            }),
+            // --- SỬA ĐỔI: Gắn signal vào yêu cầu fetch ---
+            signal: abortController.signal
         });
 
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
 
-        // 4. Đọc dữ liệu stream từ backend
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
 
@@ -63,25 +91,57 @@ async function sendMessage() {
             const { done, value } = await reader.read();
             if (done) break;
             
-            const chunk = decoder.decode(value, { stream: true });
-            fullAiResponse += chunk; // Nối chuỗi nhận được
-            aiMessageElement.innerText = fullAiResponse; // Cập nhật giao diện theo thời gian thực
+            let chunk = decoder.decode(value, { stream: true });
+            
+            if (chunk.startsWith("SOURCES:")) {
+                const sourcesJson = chunk.substring(8);
+                const sources = JSON.parse(sourcesJson);
+                const sourcesDiv = document.createElement('div');
+                sourcesDiv.classList.add('message-sources');
+                sourcesDiv.innerText = "Nguồn:";
+                sources.forEach(sourceName => {
+                    const sourceTag = document.createElement('span');
+                    sourceTag.classList.add('source-tag');
+                    sourceTag.innerText = sourceName;
+                    sourcesDiv.appendChild(sourceTag);
+                });
+                messageContainer.appendChild(sourcesDiv);
+            } else {
+                fullAiResponse += chunk;
+                pElement.innerText = fullAiResponse;
+            }
+            
             chatBox.scrollTop = chatBox.scrollHeight;
         }
 
     } catch (error) {
-        console.error("Lỗi khi gọi API:", error);
-        aiMessageElement.innerText = "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại.";
+        // --- SỬA ĐỔI: Kiểm tra xem lỗi có phải do người dùng hủy không ---
+        if (error.name === 'AbortError') {
+            pElement.innerText += " [Đã dừng]";
+        } else {
+            console.error("Lỗi khi gọi API:", error);
+            pElement.innerText = "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại.";
+        }
     } finally {
-        // 5. Sau khi stream kết thúc, thêm toàn bộ câu trả lời của AI vào lịch sử
-        chatHistory.push({ role: 'ai', content: fullAiResponse });
+        if (fullAiResponse) {
+             chatHistory.push({ role: 'ai', content: fullAiResponse });
+        }
+        // --- SỬA ĐỔI: Luôn chuyển nút về trạng thái "Gửi" khi kết thúc ---
+        toggleButtonState(false);
     }
 }
 
-// Gán sự kiện cho nút Gửi và phím Enter
-sendBtn.addEventListener('click', sendMessage);
+// --- SỬA ĐỔI: Logic của nút bấm ---
+sendBtn.addEventListener('click', () => {
+    if (isGenerating) {
+        stopGeneration();
+    } else {
+        sendMessage();
+    }
+});
+
 userInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !isGenerating) {
         sendMessage();
     }
 });

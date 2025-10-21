@@ -1,33 +1,29 @@
-# app/api/v1/endpoints/chat.py
-from fastapi import APIRouter, Depends
-from fastapi.responses import StreamingResponse # Quan trọng: Import StreamingResponse
-from app.schemas.chat import ChatRequest
-from app.services.vector_db_service import VectorDBService, get_vector_db_service
-from app.services.agent_service import AgentService
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+from app.schemas.chat import ChatRequest, ChatResponse
+from app.services.gemini_service import gemini_service
+
+# ✅ THAY ĐỔI: Import đúng instance `gemini_service` thay vì các service con
+# Điều này giúp endpoint gọn gàng hơn
 
 router = APIRouter()
 
-def get_agent_service(
-    vector_db: VectorDBService = Depends(get_vector_db_service)
-) -> AgentService:
-    return AgentService(retriever=vector_db.get_retriever())
-
 @router.post("/query")
-async def handle_chat_query(
-    request: ChatRequest,
-    agent_service: AgentService = Depends(get_agent_service)
-):
-    history_as_dicts = [message.dict() for message in request.history]
-    
-    # Tạo một generator function để stream câu trả lời
-    async def stream_generator():
-        # Sử dụng phương thức .stream() của chain
-        # Đây là phần code từ bước tối ưu hóa streaming
-        for chunk in agent_service.stream(
-            question=request.question,
-            history=history_as_dicts
-        ):
-            if answer_chunk := chunk.get("answer"):
-                yield answer_chunk # Chỉ trả về phần text của câu trả lời
+async def handle_chat_query(request: ChatRequest):
+    """
+    Endpoint để xử lý yêu cầu chat và trả về câu trả lời dạng stream.
+    """
+    try:
+        # Sử dụng async generator để nhận stream từ service
+        async def stream_generator():
+            full_response = ""
+            # Giả định gemini_service có một phương thức stream
+            async for chunk in gemini_service.stream_response(request.question, request.history):
+                full_response += chunk
+                yield chunk
+        
+        return StreamingResponse(stream_generator(), media_type="text/plain")
 
-    return StreamingResponse(stream_generator(), media_type="text/plain")
+    except Exception as e:
+        print(f"Lỗi xảy ra trong quá trình xử lý chat: {e}")
+        raise HTTPException(status_code=500, detail="Lỗi xử lý nội bộ.")

@@ -125,3 +125,22 @@ body {
 #send-btn:hover {
     background-color: #003d73;
 }
+
+
+#send-btn.stop {
+    background-color: #dc3545; /* Màu đỏ */
+}
+
+#send-btn.stop:hover {
+    background-color: #a71d2a;
+}
+
+.status-indicator {
+    padding: 0 20px 10px 20px;
+    font-size: 14px;
+    color: #888;
+    font-style: italic;
+    height: 20px; /* Đảm bảo layout không bị nhảy */
+    text-align: center;
+}
+
